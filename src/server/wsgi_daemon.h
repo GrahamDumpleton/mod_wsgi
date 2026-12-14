@@ -81,10 +81,12 @@ extern char *wsgi_shutdown_reason;
 #define WSGI_STACK_TERMINATED 0x10000
 #define WSGI_STACK_NO_LISTENER 0x20000
 
+#define WSGI_DAEMON_SECRET_BYTES 16
+
 typedef struct
 {
     server_rec *server;
-    long random;
+    char secret[WSGI_DAEMON_SECRET_BYTES * 2 + 1];
     int id;
     const char *name;
     const char *user;

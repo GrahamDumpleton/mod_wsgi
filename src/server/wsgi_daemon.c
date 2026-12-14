@@ -102,6 +102,17 @@ static apr_time_t volatile wsgi_restart_shutdown_time = 0;
 
 #if defined(MOD_WSGI_WITH_DAEMONS)
 
+/*
+ * The secret shared by the Apache child processes and the daemon
+ * processes of a group, used to validate that a request was sent by
+ * Apache, is generated with apr_generate_random_bytes(). That function
+ * only exists when APR has a source of random bytes.
+ */
+
+#if !APR_HAS_RANDOM
+#error "Daemon mode requires APR_HAS_RANDOM for apr_generate_random_bytes()."
+#endif
+
 const char *wsgi_add_daemon_process(cmd_parms *cmd, void *mconfig,
                                     const char *args)
 {
@@ -178,6 +189,8 @@ const char *wsgi_add_daemon_process(cmd_parms *cmd, void *mconfig,
 
     WSGIProcessGroup *entries = NULL;
     WSGIProcessGroup *entry = NULL;
+
+    unsigned char secret[WSGI_DAEMON_SECRET_BYTES];
 
     int i;
 
@@ -691,13 +704,23 @@ const char *wsgi_add_daemon_process(cmd_parms *cmd, void *mconfig,
             return "Name duplicates previous WSGI daemon definition.";
     }
 
+    /*
+     * Generate the secret for the group before adding it to the list,
+     * so that a failure does not leave a partially filled in entry.
+     */
+
+    if (apr_generate_random_bytes(secret, sizeof(secret)) != APR_SUCCESS)
+        return "Unable to generate secret for WSGI daemon process.";
+
     wsgi_daemon_count++;
 
     entry = (WSGIProcessGroup *)apr_array_push(wsgi_daemon_list);
 
     entry->server = cmd->server;
 
-    entry->random = random();
+    ap_bin2hex(secret, sizeof(secret), entry->secret);
+    memset(secret, 0, sizeof(secret));
+
     entry->id = wsgi_daemon_count;
 
     entry->name = apr_pstrdup(cmd->pool, name);
@@ -3689,7 +3712,7 @@ static int wsgi_start_process(apr_pool_t *p, WSGIDaemonProcess *daemon)
 #endif
 
         /*
-         * Wipe out random value used in magic token so that not
+         * Wipe out secret used in magic token so that not
          * possible for user code running in daemon process to
          * discover this value for other daemon process groups.
          * In other words, wipe out all but our own.
@@ -3702,7 +3725,7 @@ static int wsgi_start_process(apr_pool_t *p, WSGIDaemonProcess *daemon)
             entry = &entries[i];
 
             if (entry != daemon->group)
-                entry->random = 0;
+                memset(entry->secret, 0, sizeof(entry->secret));
         }
 
         /*
@@ -4574,8 +4597,8 @@ int wsgi_hook_daemon_handler(conn_rec *c)
         return HTTP_INTERNAL_SERVER_ERROR;
     }
 
-    key = apr_psprintf(r->pool, "%ld|%s|%s|%s",
-                       wsgi_daemon_process->group->random,
+    key = apr_psprintf(r->pool, "%s|%s|%s|%s",
+                       wsgi_daemon_process->group->secret,
                        wsgi_daemon_process->group->socket_path,
                        filename, script);
     hash = ap_md5(r->pool, (const unsigned char *)key);

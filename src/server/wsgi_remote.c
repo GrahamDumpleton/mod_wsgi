@@ -1456,7 +1456,7 @@ int wsgi_execute_remote(request_rec *r)
      * memory looking for unhashed string.
      */
 
-    key = apr_psprintf(r->pool, "%ld|%s|%s|%s", group->random,
+    key = apr_psprintf(r->pool, "%s|%s|%s|%s", group->secret,
                        group->socket_path, r->filename,
                        config->handler_script);
     hash = ap_md5(r->pool, (const unsigned char *)key);
