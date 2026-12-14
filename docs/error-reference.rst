@@ -930,8 +930,8 @@ WSGI0033: Request origin could not be validated (no magic token)
 
 :Cause:
    A request arrived at a daemon process via the listener socket but
-   did not carry the ``mod_wsgi.magic`` token that the Apache child
-   sets on every legitimate proxied request. This indicates either a
+   did not carry the token that the Apache child sets on every
+   legitimate proxied request. This indicates either a
    misconfiguration that allows non-mod_wsgi clients to connect to
    the daemon socket, or an attempt to bypass mod_wsgi's request
    origin check.
@@ -957,8 +957,8 @@ WSGI0034: Request origin could not be validated (magic token mismatch)
    ``Request origin could not be validated; magic token mismatch.``
 
 :Cause:
-   The request carried a ``mod_wsgi.magic`` token but it did not
-   match the value the daemon expects for its own daemon group. This
+   The request carried a token but it did not match the value the
+   daemon expects for its own daemon group. This
    can happen if a request meant for one daemon group is somehow
    delivered to a different group's socket, or if a third party is
    forging mod_wsgi proxy requests.
