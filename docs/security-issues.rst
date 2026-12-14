@@ -42,6 +42,16 @@ mod_wsgi, with the CVE number where one has been assigned. All of
 them have been fixed; running a current release of mod_wsgi means
 none of them apply.
 
+* **GHSA-4v4x-gp4j-299h**: Predictable daemon process group secret.
+  The secret used to check that a request arriving at a daemon
+  process group was passed on by Apache was generated with a random
+  number generator not suitable for security purposes, and could be
+  predicted. Code running on the host as the Apache user could use it
+  to forge requests to a daemon process group, bypassing the checks
+  Apache applies, and run Python code with the privileges of the
+  daemon process group's user. Affected versions 2.0 through 6.1.1;
+  fixed in 6.1.2.
+
 * **GHSA-q67r-wxfm-97hj**: Shared per-thread state at process start.
   A race when a process started, or took its first requests, could
   leave two request threads sharing one per-thread record and, in a
